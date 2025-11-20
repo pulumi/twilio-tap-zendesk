@@ -274,6 +274,12 @@ class Tickets(Stream):
 
             ticket_dict = ticket.to_dict()
             ticket_dict.pop('fields') # NB: Fields is a duplicate of custom_fields, remove before emitting
+            
+            # Add custom_status_id if available
+            if hasattr(ticket, 'custom_status_id'):
+                ticket_dict['custom_status_id'] = ticket.custom_status_id
+                LOGGER.info("Ticket %s custom_status_id: %s", ticket_dict.get('id'), ticket.custom_status_id)
+            
             should_yield = self._buffer_record((self.stream, ticket_dict))
 
             # Only request below if ticket status is not 'deleted' or skip_deleted is False (default is True)
@@ -624,6 +630,23 @@ class JiraLinks(Stream):
         for link in self.client.jira_links():
             yield (self.stream, link)
 
+class CustomStatuses(Stream):
+    name = "custom_statuses"
+    replication_method = "INCREMENTAL"
+    replication_key = "updated_at"
+
+    def sync(self, state):
+        bookmark = self.get_bookmark(state)
+        
+        custom_statuses = self.client.custom_statuses()
+        for custom_status in custom_statuses:
+            if utils.strptime_with_tz(custom_status.updated_at) >= bookmark:
+                # NB: We don't trust that the records come back ordered by
+                # updated_at (we've observed out-of-order records),
+                # so we can't save state until we've seen all records
+                self.update_bookmark(state, custom_status.updated_at)
+                yield (self.stream, custom_status)
+
 
 STREAMS = {
     "tickets": Tickets,
@@ -647,4 +670,5 @@ STREAMS = {
     "calls": Call,
     "call_legs": Call_legs,
     "jira_links": JiraLinks,
+    "custom_statuses": CustomStatuses,
 }
