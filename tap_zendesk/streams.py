@@ -640,7 +640,7 @@ class CustomStatuses(Stream):
         
         custom_statuses = self.client.custom_statuses()
         for custom_status in custom_statuses:
-            if utils.strptime_with_tz(custom_status.updated_at) >= bookmark:
+            if utils.strptime_with_tz(custom_status.updated_at) > bookmark:
                 # NB: We don't trust that the records come back ordered by
                 # updated_at (we've observed out-of-order records),
                 # so we can't save state until we've seen all records
