@@ -469,9 +469,9 @@ class Tags(Stream):
     key_properties = ["name"]
 
     def sync(self, state): # pylint: disable=unused-argument
-        # NB: Setting page to force it to paginate all tags, instead of just the
-        #     top 100 popular tags
-        tags = self.client.tags(page=1)
+        # NB: Using iterator to get all tags, not just the top 100 popular tags
+        # This avoids the page[size] URL encoding issue that causes API failures
+        tags = self.client.tags()
         for tag in tags:
             yield (self.stream, tag)
 
