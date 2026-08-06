@@ -10,6 +10,24 @@ Tap for Zendesk
 
 ## Authentication
 
+### Using OAuth client credentials
+
+Zendesk applies a default expiration to access tokens issued by any OAuth client created on or after 2026-04-30, and to any client that has token expiration turned on, so a static `access_token` eventually stops working. The client credentials grant avoids storing a token at all: pass the `client_id` and `client_secret` of a **confidential** OAuth client and the tap mints a short-lived access token at startup. No refresh token is involved, so nothing has to be persisted between runs.
+
+Actions are attributed to the Zendesk user associated with the OAuth client, so that user needs read access to the streams you select.
+
+**config.json**
+```json
+{
+  "client_id": "123456",
+  "client_secret": "AVERYLONGCLIENTSECRET",
+  "subdomain": "acme",
+  "start_date": "2000-01-01T00:00:00Z"
+}
+```
+
+`scope` (default `read`) and `expires_in` (default `21600`, six hours) are optional. See https://developer.zendesk.com/api-reference/ticketing/oauth/grant_type_tokens/ for the grant's constraints.
+
 ### Using OAuth
 
 OAuth is the default authentication method for `tap-zendesk`. To use OAuth, you will need to fetch an `access_token` from a configured Zendesk integration. See https://support.zendesk.com/hc/en-us/articles/203663836 for more details on how to integrate your application with Zendesk.

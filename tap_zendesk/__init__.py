@@ -10,6 +10,7 @@ import singer
 from singer import metadata, Schema, metrics as singer_metrics
 from tap_zendesk import metrics as zendesk_metrics
 from tap_zendesk.discover import discover_streams
+from tap_zendesk.oauth import mint_access_token
 from tap_zendesk.streams import STREAMS
 from tap_zendesk.sync import sync_stream
 
@@ -18,6 +19,12 @@ LOGGER = singer.get_logger()
 REQUIRED_CONFIG_KEYS = [
     "start_date",
     "subdomain",
+]
+
+# OAuth client credentials authentication
+CLIENT_CREDENTIALS_CONFIG_KEYS = [
+    "client_id",
+    "client_secret",
 ]
 
 # default authentication
@@ -171,6 +178,18 @@ def do_sync(client, catalog, state, config):
     zendesk_metrics.log_aggregate_rates()
 
 
+def client_credentials_auth(args):
+    if not set(CLIENT_CREDENTIALS_CONFIG_KEYS).issubset(args.config.keys()):
+        LOGGER.debug("OAuth client credentials authentication unavailable.")
+        return None
+
+    LOGGER.info("Using OAuth client credentials authentication.")
+    return {
+        "subdomain": args.config['subdomain'],
+        "oauth_token": mint_access_token(args.config),
+    }
+
+
 def oauth_auth(args):
     if not set(OAUTH_CONFIG_KEYS).issubset(args.config.keys()):
         LOGGER.debug("OAuth authentication unavailable.")
@@ -215,8 +234,11 @@ def get_session(config):
 @singer.utils.handle_top_exception(LOGGER)
 def main():
     parsed_args = singer.utils.parse_args(REQUIRED_CONFIG_KEYS)
-    # OAuth has precedence
-    creds = oauth_auth(parsed_args) or api_token_auth(parsed_args)
+    # Client credentials first: configuring an OAuth client means asking for a
+    # freshly minted token, which a stale static access_token would shadow.
+    creds = (client_credentials_auth(parsed_args)
+             or oauth_auth(parsed_args)
+             or api_token_auth(parsed_args))
     session = get_session(parsed_args.config)
     client = Zenpy(session=session, **creds)
 
