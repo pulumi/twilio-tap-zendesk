@@ -1,4 +1,8 @@
 # Changelog
+## 1.0.20
+    * Added OAuth client credentials authentication (`client_id` + `client_secret`), which mints a short-lived access token per run instead of relying on a static `access_token`
+    * Surface the underlying API error when a Zendesk exception carries a string `error` field, instead of `TypeError: string indices must be integers`
+
 ## 1.0.19
     * Added new stream 'jira_links' to fetch jira links for tickets
 
